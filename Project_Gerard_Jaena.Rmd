@@ -1,0 +1,205 @@
+---
+title: "Course Project"
+author: "Gerard Jaena"
+date: "2026-03-31"
+output: pdf_document
+---
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+```{r}
+# Read data
+library(readxl)
+
+data = read_excel("C:/Users/Gerard Jaena/Documents/Johns Hopkins/Statistical Models & Regression/Datasets/Appendices/data-table-B5.XLS")
+
+n = nrow(data)
+cat("All rows used:", 1:n, "\n")
+cat("Total observations:", n, "\n\n")
+```
+
+# 1) Full Model Regression with all 7 regressors
+
+```{r}
+full_model = lm(y ~ ., data = data)
+summary(full_model)
+anova(full_model)
+```
+
+```{r}
+residuals_full = residuals(full_model) # residuals of full model
+leverages_full = hatvalues(full_model) # leverages of full model
+PRESS_full = sum((residuals_full / (1 - leverages_full))^2)
+SST = sum((data$y - mean(data$y))^2)
+
+cat("\nSSRes (Full):", sum(residuals_full^2), "\n")
+cat("PRESS (Full):", PRESS_full, "\n")
+cat("R2_pred (Full):", 1 - PRESS_full / SST, "\n")
+```
+# 2) All Possible Regressions
+
+```{r}
+library(leaps)
+allsub = regsubsets(y ~ ., data = data, nbest = 10, nvmax = 9,
+                     method = "exhaustive")
+allsub_sum = summary(allsub)
+
+# Full model MSRes for Cp
+MSRes_full = sum(residuals(full_model)^2) / full_model$df.residual
+SST = sum((data$y - mean(data$y))^2)
+
+# Results table
+p = as.numeric(rownames(allsub_sum$which)) + 1   # number of parameters
+SSRes = (1 - allsub_sum$rsq) * SST
+
+# Need PRESS for each model — must fit each one individually
+regressors_list = apply(allsub_sum$which[, -1], 1,
+                         function(row) names(row)[row])
+
+PRESS_vals = numeric(length(regressors_list))
+for (i in seq_along(regressors_list)) {
+  vars = regressors_list[[i]]
+  formula_i = as.formula(paste("y ~", paste(vars, collapse = " + ")))
+  fit_i = lm(formula_i, data = data)
+  h_i = hatvalues(fit_i)
+  PRESS_vals[i] = sum((residuals(fit_i) / (1 - h_i))^2)
+}
+
+results <- data.frame(
+  p          = p,
+  Regressors = apply(allsub_sum$which[, -1], 1,
+                     function(row) paste(names(row)[row], collapse = ", ")),
+  SSRes      = round(SSRes, 4),
+  R2         = round(allsub_sum$rsq, 4),
+  R2_adj     = round(allsub_sum$adjr2, 4),
+  MSRes      = round(SSRes / (n - p), 4),
+  Cp         = round(allsub_sum$cp, 2),
+  PRESS      = format(round(PRESS_vals, 4), scientific = FALSE) # easier this way to see large PRESS numbers
+)
+
+print(results, row.names = FALSE)
+cat("\nSST =", round(SST, 4), "\n")
+cat("Full model MSRes =", round(MSRes_full, 4), "\n")
+
+# Best model by criterion
+cat("Best by minimum Cp:      ", results$Regressors[which.min(results$Cp)], "\n")
+cat("Best by maximum R2_adj:  ", results$Regressors[which.max(results$R2_adj)], "\n")
+cat("Best by minimum MSRes:   ", results$Regressors[which.min(results$MSRes)], "\n")
+cat("Best by minimum PRESS:   ", results$Regressors[which.min(results$PRESS)], "\n")
+```
+
+# 3) Stepwise Regression
+```{r}
+null_model = lm(y ~ 1, data = data)
+stepwise_model = step(null_model,scope = list(lower = ~1, 
+                                              upper = ~x1+x2+x3+x4+x5+x6+x7), 
+                      direction = "both", data = data, trace = 1)
+
+summary(stepwise_model)
+```
+
+
+# 4) Fit Model y ~ x6 + x7
+```{r}
+selected_model = lm(y ~ x6+x7, data = data)
+summary(selected_model)
+anova(selected_model)
+```
+
+```{r}
+library(car)
+
+residuals_stepwise = residuals(selected_model) # residuals of selected model
+leverages_stepwise = hatvalues(selected_model) # leverages of selected model
+SSRes_2 = sum(residuals_stepwise^2)
+PRESS = sum((residuals_stepwise / (1 - leverages_stepwise))^2)
+R2_pred_2 = 1 - PRESS / SST
+cat("\nSSRes  =", SSRes_2, "\n")
+cat("PRESS   =", PRESS, "\n")
+cat("R2_pred =", R2_pred_2, "\n")
+
+cat("\nVIFs:\n")
+print(vif(selected_model))
+```
+
+# 5) Model Diagnostics
+```{r}
+rstudent = rstudent(selected_model)
+press_e = residuals_stepwise / (1 - leverages_stepwise)
+p_sel = length(coef(selected_model))
+
+diag_df = data.frame(
+  Obs = 1:n,
+  y = data$y,
+  yhat = round(fitted(selected_model), 2),
+  Residual = round(residuals_stepwise, 3),
+  R_Student = round(rstudent, 3),
+  h_ii = round(leverages_stepwise, 4),
+  PRESS_e = round(press_e, 3)
+)
+print(diag_df)
+
+cat("\nLeverage threshold (2p/n) =", 2 * p_sel / n, "\n")
+
+# Normality
+cat("\nShapiro-wilk:\n"); print(shapiro.test(residuals_stepwise))
+
+# Constant Variance
+library(lmtest)
+cat("\nBreusch-Pagan:\n"); print(bptest(selected_model))
+
+# Independence
+cat("\nDurbin-Watson:\n"); print(dwtest(selected_model))
+
+# Diagnostic plots
+plot(selected_model)
+```
+```{r}
+# Plot Residuals vs x6
+plot(data$x6, rstudent(selected_model),
+     xlab = "x6 (Solvent Total)", ylab = "R-Student Residuals",
+     main = "Residuals vs. x6", pch = 16)
+abline(h = c(-2, 0, 2), lty = c(2, 1, 2), col = c("red", "black", "red"))
+
+# Plot Residuals vs x7
+plot(data$x7, rstudent(selected_model),
+     xlab = "x7 (Hydrogen Consumption)", ylab = "R-Student Residuals",
+     main = "Residuals vs. x7", pch = 16)
+abline(h = c(-2, 0, 2), lty = c(2, 1, 2), col = c("red", "black", "red"))
+```
+
+
+# 6) Bootstrap
+```{r}
+set.seed(1)
+m = 1000
+
+boot_coefs = matrix(NA, nrow = m, ncol = p_sel)
+colnames(boot_coefs) = names(coef(selected_model))
+
+for (b in 1:m) {
+  idx_b = sample(1:n, size = n, replace = TRUE)
+  fit_b = lm(y ~ x6 + x7, data = data[idx_b, ])
+  boot_coefs[b, ] = coef(fit_b)
+}
+
+orig = coef(selected_model)
+
+for (j in 1:p_sel) {
+  cat(sprintf("%-15s OLS = %8.4f  Boot Mean = %8.4f  Boot SE = %8.4f\n",
+              colnames(boot_coefs)[j], orig[j],
+              mean(boot_coefs[,j]), sd(boot_coefs[,j])))
+  cat(sprintf("%-15s 95%% CI = [%8.4f, %8.4f]\n\n",
+              "",
+              quantile(boot_coefs[,j], 0.025),
+              quantile(boot_coefs[,j], 0.975)))
+}
+
+cat("\n Bootstrap SE stabilization for x6:\n")
+
+for (mc in c(200, 400, 600, 800, 1000)) {
+  cat(sprintf("m = %4d: s(beta_x6*) = %.4f\n", mc, sd(boot_coefs[1:mc, "x6"])))
+}
+```
