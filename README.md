@@ -1,4 +1,4 @@
-Abstract
+# Abstract
 
 The goal of this project is to identify which process variables best predict 𝐶𝑂2 output from coal
 liquefaction runs and to produce a model that could be used for future predictions.
@@ -7,8 +7,7 @@ Montgomery, Peck & Vining, 6th Ed.), consisting of 27 coal liquefaction runs wit
 response and seven candidate process regressors. The all-possible regressions procedure and
 stepwise regression both unanimously select the two-variable model 𝑦̂ = 2.5265 +
 0.01852𝑥6 + 2.1858𝑥7 (solvent total and hydrogen consumption) (p. 6-8). Yielding results
-𝑅
-2 = 0.6996 (p.8), Adjusted 𝑅
+$𝑅^2$- = 0.6996 (p.8), Adjusted 𝑅
 2 = 0.6746 (p.8), and 𝑅𝑝𝑟𝑒𝑑𝑖𝑐𝑡𝑖𝑜𝑛
 2 = 0.5694 (p.9). Residual
 analysis shows normality is satisfied (Shapiro-Wilk p = 0.6981, p.11) and no nonlinearity is
