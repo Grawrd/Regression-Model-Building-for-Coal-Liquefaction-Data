@@ -1,11 +1,50 @@
-# Regression Model Building for Belle Ayr Liquefaction Data (Table B.5)
+# Belle Ayr Liquefaction Regression Analysis
 
-One project that best demonstrates my technical strengths was a graduate regression analysis of the Belle Ayr coal-liquefaction dataset. Found in Introduction to Linear Regression Analysis, 5th edition, Montgomery, Peck and, Vining, Table B.5. I built an end-to-end modeling workflow in R to determine which of seven process variables best predicted CO₂ output across 27 experimental runs.
+## Overview
 
-I began with a full multiple linear regression, then implemented exhaustive subset selection and bidirectional stepwise selection. I compared candidate models using Mallows’ Cp, adjusted R², residual mean square, and PRESS rather than relying on a single metric. Both methods selected solvent total and hydrogen consumption, producing a model that explained approximately 70% of the observed variation and achieved a leave-one-out predictive R² of 0.569.
+This project develops a multiple linear regression model for the Belle Ayr coal-liquefaction dataset. The objective was to predict carbon dioxide output using seven process variables measured across 27 experimental runs.
 
-I then assessed whether the model’s conclusions were statistically defensible. I evaluated multicollinearity, residual normality, constant variance, independence, functional form, outliers, and leverage using VIFs, diagnostic plots, Shapiro-Wilk, Breusch-Pagan, Durbin-Watson, R-student residuals, and PRESS residuals. This analysis revealed near-perfect collinearity in the full model, a high-leverage observation, potential outliers, and heteroscedasticity in the selected model. I recommended a variance-stabilizing transformation or weighted least squares, followed by rebuilding and revalidating the model.
+The analysis follows a complete regression model-building workflow, including variable selection, model validation, assumption checking, influence diagnostics, and bootstrap inference.
 
-Finally, I programmed a 1,000-sample nonparametric bootstrap to estimate coefficient uncertainty and confirm stability. This project demonstrates my strengths in R programming, statistical modeling, diagnostic reasoning, predictive validation, resampling, and clearly communicating results and limitations.
+## Methods
 
-Included is my R code and Abstract.
+- Full multiple linear regression
+- All-possible-subsets regression
+- Mallows' Cp, adjusted R², MSRes, and PRESS
+- Bidirectional stepwise regression
+- Leave-one-out validation using PRESS
+- Residual and influence diagnostics
+- Shapiro-Wilk, Breusch-Pagan, and Durbin-Watson tests
+- Variance inflation factors
+- Nonparametric bootstrap with 1,000 resamples
+
+## Key Results
+
+Both subset selection and stepwise regression selected solvent total and hydrogen consumption as predictors.
+
+The selected model achieved:
+
+- R²: 0.6996
+- Adjusted R²: 0.6746
+- Predicted R²: 0.5694
+- PRESS: 3,388.60
+
+Residual analysis supported normality and independence, but indicated nonconstant variance. The analysis therefore recommends applying a variance-stabilizing transformation and repeating the model-building process.
+
+## Technologies
+
+- R
+- R Markdown
+- `readxl`
+- `leaps`
+- `car`
+- `lmtest`
+
+## Repository Contents
+
+- `Project_Gerard_Jaena.Rmd` — analysis and model-building code
+- `Regression Model Building for Belle Ayr Liquefaction Data.pdf` — final report
+
+## Author
+
+Gerard Jaena
